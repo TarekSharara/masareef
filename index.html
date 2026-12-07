@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>مصروفاتي</title>
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مصروفاتي">
+<style>
+body{font-family:Arial;margin:0;background:#f4f6f8;color:#222}
+header{background:#1f4e79;color:#fff;padding:14px;font-size:20px;text-align:center}
+.box{background:#fff;margin:10px;padding:12px;border-radius:10px;box-shadow:0 1px 3px #0002}
+input,select,button{width:100%;box-sizing:border-box;font-size:17px;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.t{background:#eee}.t.on{background:#1f4e79;color:#fff}
+.save{background:#2e7d32;color:#fff;border:0}.copy{background:#1f4e79;color:#fff;border:0}.clr{background:#c62828;color:#fff;border:0}
+.it{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:8px 0}
+.it small{color:#777}.out{color:#c62828;font-weight:bold}.in{color:#2e7d32;font-weight:bold}
+.x{width:auto;padding:4px 10px;margin:0;background:#fff;color:#c62828}
+.sum{text-align:center;font-size:16px}
+</style></head><body>
+<header>مصروفاتي</header>
+<div class="box">
+ <div class="row"><button class="t on" id="tOut" onclick="setT('out')">منصرف</button><button class="t" id="tIn" onclick="setT('in')">وارد</button></div>
+ <input id="amt" type="number" inputmode="decimal" placeholder="المبلغ">
+ <input id="desc" placeholder="البيان">
+ <input id="cat" list="cats" placeholder="البند">
+ <datalist id="cats"></datalist>
+ <input id="dt" type="date">
+ <button class="save" onclick="add()">حفظ</button>
+</div>
+<div class="box"><div class="sum" id="sum"></div><div id="list"></div></div>
+<div class="box">
+ <button class="copy" onclick="copyX()">نسخ للإكسيل</button>
+ <button class="clr" onclick="clearAll()">مسح الكل بعد النقل</button>
+</div>
+<script>
+const CATS=["البيت","سيارة","طارق","كريديت","صحة","فاي","بنون","ياسمين","محمد","دراسة","نثريات","حلاقة","مطبخ","مرور","ملابس","نادي","فسحة","مجاملات","صدقة","خير","زكاة ذ","زكاة فطر","عيديات","عقارات","غرفة الأولاد","تحويل بنكي","إنستاباي","سحب من البنك","إيداع البنك","فيزا","سداد","مردودات","مستردة","وارد","غير معلومة"];
+let T='out',D=JSON.parse(localStorage.getItem('exp')||'[]');
+cats.innerHTML=CATS.map(c=>`<option value="${c}">`).join('');
+const today=()=>new Date().toISOString().slice(0,10);dt.value=today();
+function setT(t){T=t;tOut.classList.toggle('on',t=='out');tIn.classList.toggle('on',t=='in');}
+function fmt(d){const[y,m,dd]=d.split('-');return +dd+'/'+ +m+'/'+y;}
+function save(){localStorage.setItem('exp',JSON.stringify(D));show();}
+function add(){const a=parseFloat(amt.value);if(!a){alert('اكتب المبلغ');return;}
+ D.push({t:T,a,d:desc.value.trim(),c:cat.value.trim(),dt:dt.value||today()});
+ amt.value='';desc.value='';cat.value='';save();amt.focus();}
+function del(i){if(confirm('حذف الحركة؟')){D.splice(i,1);save();}}
+function show(){let o=0,n=0;list.innerHTML=D.map((e,i)=>{e.t=='out'?o+=e.a:n+=e.a;
+ return `<div class="it"><div><span class="${e.t}">${e.a.toLocaleString()}</span> — ${e.d||'-'}<br><small>${e.c||'-'} · ${fmt(e.dt)}</small></div><button class="x" onclick="del(${i})">✕</button></div>`}).reverse().join('')||'<p style="text-align:center;color:#999">لا توجد حركات</p>';
+ sum.innerHTML=`منصرف: <b class="out">${o.toLocaleString()}</b> &nbsp; وارد: <b class="in">${n.toLocaleString()}</b> &nbsp; (${D.length} حركة)`;}
+function copyX(){if(!D.length)return;
+ const s=D.map(e=>[e.t=='in'?e.a:'',e.t=='out'?e.a:'',e.d,e.c,fmt(e.dt)].join('\t')).join('\n');
+ navigator.clipboard.writeText(s).then(()=>alert('تم النسخ'),()=>prompt('انسخ النص:',s));}
+function clearAll(){if(confirm('متأكد إنك نقلت كل الحركات للإكسيل؟')){D=[];save();}}
+show();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
